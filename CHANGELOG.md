@@ -2,6 +2,13 @@
 
 This file is used to list changes made in each version of print.
 
+## [3.1.0](https://github.com/sous-chefs/windows_print/compare/v3.0.0...v3.1.0) (2026-12-26)
+
+
+### Features
+
+* discover printer driver packages and model names ([#53](https://github.com/sous-chefs/windows_print/issues/53)) ([7114e81](https://github.com/sous-chefs/windows_print/commit/7114e815ca5a6ff791ea99bdd6c406803c96931f))
+
 ## [3.0.0](https://github.com/sous-chefs/windows_print/compare/v2.1.4...v3.0.0) (2026-11-12)
 
 
