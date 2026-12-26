@@ -48,3 +48,14 @@ end
 Use a trusted directory containing a single matching printer package. Discovery reads UTF-8 or BOM-marked UTF-16 INF files on every converge. It checks `Class=Printer`, follows [Manufacturer](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-manufacturer-section) references for the selected architecture, and resolves literal [model names](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-models-section) or references to the base `[Strings]` section.
 
 Set `driver_name` or `inf_file` to narrow matches by exact name, ignoring case. Missing and ambiguous results stop before ports or drivers change. Discovery does not rank OS versions or interpret localised sections, multiline entries or complex quoted fields. Use the explicit model and file with discovery disabled for those packages.
+
+## Queued jobs
+
+The `job_policy` property applies only when updating existing queues or changing their managed port addresses. Creation, deletion and unchanged settings do not run job handling.
+
+* `:preserve` (default) leaves jobs alone and lets Windows decide whether the update can proceed.
+* `:fail` stops before the update if jobs are present.
+* `:wait` polls once per second until the queues drain. Set `job_timeout` to 1–3000 seconds (default 60) per update.
+* `:cancel` permanently removes queued jobs for this printer. Jobs on another printer sharing the port block the address update before cancellation.
+
+Job queries and cancellation errors stop the update. New jobs can still arrive between the check and the Windows operation. Schedule disruptive changes during a maintenance window.

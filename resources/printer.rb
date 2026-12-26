@@ -45,6 +45,9 @@ property :inf_file, String
 property :discover_driver, [true, false], default: false
 property :recursive_search, [true, false], default: false
 
+property :job_policy, Symbol, equal_to: [:preserve, :fail, :wait, :cancel], default: :preserve
+property :job_timeout, Integer, callbacks: { 'must be between 1 and 3000' => ->(value) { value.between?(1, 3000) } }, default: 60
+
 action :create do
   model = new_resource.driver_name
   directory = new_resource.inf_path
@@ -69,6 +72,9 @@ action :create do
 
     windows_print_port name do
       ipv4_address address
+      job_policy new_resource.job_policy
+      job_timeout new_resource.job_timeout
+      job_printer new_resource.printer_name
     end
   end
 
@@ -106,6 +112,7 @@ action :create do
                $ErrorActionPreference = 'Stop'
                $target = #{print_selection(:printer, new_resource.printer_name)}
                if ($null -eq $target) { throw 'Printer disappeared before it could be updated' }
+               #{job_guard(new_resource.job_policy, new_resource.job_timeout, printer: new_resource.printer_name)}
                #{assignments}
                Set-Printer -InputObject $target -ErrorAction Stop
              POWERSHELL

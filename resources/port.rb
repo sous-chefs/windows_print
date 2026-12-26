@@ -33,6 +33,10 @@ provides :windows_print_port
 property :port_name, String, name_property: true
 property :ipv4_address, String, regex: Resolv::IPv4::Regex
 
+property :job_printer, String
+property :job_policy, Symbol, equal_to: [:preserve, :fail, :wait, :cancel], default: :preserve
+property :job_timeout, Integer, callbacks: { 'must be between 1 and 3000' => ->(value) { value.between?(1, 3000) } }, default: 60
+
 action :create do
   raise ArgumentError, 'ipv4_address is required to create a TCP/IP port' unless new_resource.ipv4_address
 
@@ -48,8 +52,9 @@ action :create do
 
     script = printer_admin_script('prnport.vbs')
     invocation = native_powershell(windows_executable('cscript.exe'), ['//B', '//NoLogo', script, '-t', '-r', new_resource.port_name, '-h', new_resource.ipv4_address], script_host: true)
+    guard = job_guard(new_resource.job_policy, new_resource.job_timeout, printer: new_resource.job_printer, port: new_resource.port_name)
     powershell_script "Configure printer port #{new_resource.port_name}" do
-      code invocation
+      code guard + invocation
     end
   end
 end
