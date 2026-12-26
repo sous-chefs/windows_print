@@ -5,7 +5,9 @@ Creates or reconciles a local print queue. Actions: `:create` (default), `:delet
 | Property | Default | Purpose |
 | --- | --- | --- |
 | `printer_name` | resource name | Exact queue name |
-| `driver_name` | unset | Required for create |
+| `driver_name` | unset | Required for create unless discovery selects a single model |
+| `discover_driver` | `false` | Select a printer model and INF from the trusted `inf_path` directory |
+| `recursive_search` | `false` | Include subdirectories during discovery |
 | `ports` | `{}` | Port-name to IPv4-address mapping; use `nil` to reference an existing port |
 | `port_name`, `ipv4_address` | unset | Alternative single-port form; do not combine with `ports` |
 | `share_name` | `''` | Empty means unshared |
@@ -31,3 +33,18 @@ remove them with their own resources after deleting all queues that use them.
 
 Driver packages on network shares must be accessible to the Chef/Cinc execution
 account. The resource does not accept separate network credentials.
+
+## Vendor driver discovery
+
+```ruby
+windows_print_printer 'Office' do
+  port_name 'Office TCP'
+  inf_path 'C:/drivers/office'
+  discover_driver true
+  recursive_search true
+end
+```
+
+Use a trusted directory containing a single matching printer package. Discovery reads UTF-8 or BOM-marked UTF-16 INF files on every converge. It checks `Class=Printer`, follows [Manufacturer](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-manufacturer-section) references for the selected architecture, and resolves literal [model names](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-models-section) or references to the base `[Strings]` section.
+
+Set `driver_name` or `inf_file` to narrow matches by exact name, ignoring case. Missing and ambiguous results stop before ports or drivers change. Discovery does not rank OS versions or interpret localised sections, multiline entries or complex quoted fields. Use the explicit model and file with discovery disabled for those packages.
