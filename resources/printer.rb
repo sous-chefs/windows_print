@@ -42,9 +42,19 @@ property :version, String, default: 'Type 3 - User Mode'
 property :environment, String, default: 'x64'
 property :inf_path, String
 property :inf_file, String
+property :discover_driver, [true, false], default: false
+property :recursive_search, [true, false], default: false
 
 action :create do
-  raise ArgumentError, 'driver_name is required to create a printer' unless new_resource.driver_name
+  model = new_resource.driver_name
+  directory = new_resource.inf_path
+  filename = new_resource.inf_file
+  if new_resource.discover_driver
+    path, model = discover_driver(directory, filename, new_resource.environment, name: model, recursive: new_resource.recursive_search)
+    directory = ::File.dirname(path)
+    filename = ::File.basename(path)
+  end
+  raise ArgumentError, 'driver_name is required to create a printer' unless model
 
   ports = new_resource.ports.dup
   if new_resource.port_name
@@ -62,16 +72,16 @@ action :create do
     end
   end
 
-  windows_print_driver new_resource.driver_name do
-    inf_path new_resource.inf_path if new_resource.inf_path
-    inf_file new_resource.inf_file if new_resource.inf_file
+  windows_print_driver model do
+    inf_path directory if directory
+    inf_file filename if filename
     environment new_resource.environment
     version new_resource.version
   end
 
   current = print_state(:printer, new_resource.printer_name)
   desired = {
-    'DriverName' => new_resource.driver_name,
+    'DriverName' => model,
     'PortName' => ports.keys.join(','),
     'Comment' => new_resource.comment,
     'Location' => new_resource.location,
